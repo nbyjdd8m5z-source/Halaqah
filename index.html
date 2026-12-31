@@ -56,6 +56,29 @@
     .brand h1 { margin: 0; font-size: 20px; font-weight: 800; }
     .brand p { margin: 0; font-size: 13px; color: #d6e9df; }
 
+    .programs-bar {
+      background: #0d4329;
+      color: #eef7f2;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding: 8px 16px;
+    }
+    .programs-bar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .prog-lead-chip {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(200, 155, 60, 0.45);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .prog-lead-chip strong { color: #f4d58d; }
+
     .auth-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge-user {
       background: rgba(200, 155, 60, 0.2); border: 1px solid var(--gold);
@@ -96,6 +119,7 @@
     .stat-card.danger { border-top-color: var(--danger); }
     .stat-label { font-size: 13px; color: var(--muted); }
     .stat-value { font-size: 25px; font-weight: 800; color: var(--primary-dark); margin-top: 4px; }
+    .stat-sub { font-size: 12px; color: var(--gold); font-weight: 700; margin-top: 2px; }
 
     .podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
     .podium-item {
@@ -110,6 +134,7 @@
     table { width: 100%; border-collapse: collapse; min-width: 720px; }
     th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); text-align: center; font-size: 14px; }
     th { background: var(--primary-light); color: var(--primary-dark); font-weight: 700; }
+    th .th-lead { display: block; font-size: 11px; color: #7c5b12; font-weight: 700; margin-top: 2px; }
     td.name-col, th.name-col { text-align: right; font-weight: 700; }
     tfoot td { background: #f0f5f2; font-weight: 800; color: var(--primary-dark); border-top: 2px solid var(--primary); }
 
@@ -149,7 +174,7 @@
     .benefit-meta { font-size: 12px; color: var(--muted); }
     .admin-note { margin-top: 8px; padding: 8px 12px; background: var(--gold-light); border-right: 3px solid var(--gold); border-radius: 6px; font-size: 13px; }
 
-    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .stepper { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
     .step-chip { padding: 10px; border-radius: 10px; border: 1px solid var(--border); text-align: center; font-size: 13px; font-weight: 700; background: #f8faf9; }
     .step-chip.done { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
     .step-chip.active { background: var(--gold-light); border-color: var(--gold); color: #7c5b12; }
@@ -160,7 +185,7 @@
     .status-btn.late { background: var(--gold); color: #fff; border-color: var(--gold); }
     .status-btn.absent { background: var(--danger); color: #fff; border-color: var(--danger); }
 
-    .prog-toggle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
+    .prog-toggle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; margin-top: 10px; }
     .prog-toggle-item {
       border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fafcfb;
@@ -192,6 +217,9 @@
       <span id="userBadge" class="badge-user hidden"></span>
       <button id="logoutBtn" class="btn btn-outline btn-sm hidden" onclick="logout()">تسجيل خروج</button>
     </div>
+  </div>
+  <div class="programs-bar">
+    <div class="programs-bar-inner" id="programsLeadsBar"></div>
   </div>
 </header>
 
@@ -226,19 +254,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th class="name-col">اسم الطالب</th>
-                <th>الإثنين (مغرب)</th>
-                <th>الإثنين (عشاء)</th>
-                <th>الأربعاء</th>
-                <th>التبكير</th>
-                <th>مداد</th>
-                <th>الخصم</th>
-                <th>النسبة النهائية</th>
-              </tr>
-            </thead>
+            <thead id="leaderboardHead"></thead>
             <tbody id="leaderboardBody"></tbody>
             <tfoot id="leaderboardFoot"></tfoot>
           </table>
@@ -277,29 +293,21 @@
 
       <div class="card">
         <div class="row-actions" style="justify-content:space-between; margin-bottom:10px;">
-          <h2 style="margin:0;">🎧 مسموع "مداد" الأسبوعي (15% سماع + 2% اختبار + 3% فائدة)</h2>
+          <h2 style="margin:0;">🎧 مسموع "مداد" الأسبوعي (17% سماع + 3% فائدة)</h2>
           <select id="stWeekSelect" style="width:auto;" onchange="renderStudentPortal()"></select>
         </div>
 
         <div class="stepper">
-          <div id="stepListen" class="step-chip">1. تم السماع (15%)</div>
-          <div id="stepQuiz" class="step-chip">2. الاختبار (2%)</div>
-          <div id="stepBenefit" class="step-chip">3. الفائدة (3%)</div>
+          <div id="stepListen" class="step-chip">1. تم السماع (17%)</div>
+          <div id="stepBenefit" class="step-chip">2. الفائدة (3%)</div>
         </div>
 
         <div id="midadStatusBox"></div>
 
         <div id="midadFlowArea" class="hidden">
           <div id="listenBox" class="card" style="background:#fafcfb; margin-top:12px;">
-            <button id="markListenedBtn" class="btn btn-primary" onclick="markListened()">✅ تم السماع (اعتماد 15%)</button>
-            <span id="listenedBadge" class="pill pill-green hidden">تم تأكيد السماع</span>
-          </div>
-
-          <div id="quizBox" class="card hidden" style="background:#fafcfb;">
-            <h3>الاختبار الخاص بك (سؤالان)</h3>
-            <div id="quizQuestions"></div>
-            <button class="btn btn-gold" style="margin-top:10px;" onclick="submitQuiz()">اعتماد إجابات الاختبار (2%)</button>
-            <div id="quizResultText" style="margin-top:8px; font-weight:700;"></div>
+            <button id="markListenedBtn" class="btn btn-primary" onclick="markListened()">✅ تم السماع (اعتماد 17%)</button>
+            <span id="listenedBadge" class="pill pill-green hidden">تم تأكيد السماع (17%)</span>
           </div>
 
           <div id="benefitBox" class="card hidden" style="background:#fafcfb;">
@@ -321,6 +329,10 @@
   <section id="page-attendance" class="page">
     <div id="attHolidayBanner" class="alert alert-warn hidden"></div>
     <div class="card">
+      <div class="row-actions" style="justify-content:space-between; margin-bottom:10px;">
+        <h2 style="margin:0;">التحضير الأسبوعي</h2>
+        <span id="attProgramLeadBadge" class="pill pill-gold"></span>
+      </div>
       <div class="grid-3">
         <div>
           <label>الأسبوع الدراسي</label>
@@ -333,7 +345,7 @@
             <option value="monIsha">2. جلسة الإثنين (العشاء)</option>
             <option value="wed">3. جلسة الأربعاء</option>
             <option value="early">4. التبكير</option>
-            <option value="midad">5. مداد (15 سماع + 2 اختبار + 3 فائدة)</option>
+            <option value="midad">5. مداد (17 سماع + 3 فائدة)</option>
           </select>
         </div>
         <div style="display:flex; align-items:flex-end; gap:8px;">
@@ -349,7 +361,7 @@
     </div>
 
     <div id="midadAdminCard" class="card hidden">
-      <h3>إعدادات مسموع "مداد" وأسئلة الطلاب لهذا الأسبوع</h3>
+      <h3>إعدادات مسموع "مداد" لهذا الأسبوع</h3>
       <div class="grid-2">
         <div>
           <label>عنوان الحلقة</label>
@@ -369,16 +381,10 @@
             <option value="closed">إغلاق يدوي</option>
           </select>
         </div>
-        <div>
-          <label>ملخص/محاور المقطع (لتوليد سؤالين مختلفين لكل طالب)</label>
-          <input type="text" id="midadSummary" placeholder="اكتب فكرة أو موضوع المقطع...">
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn btn-gold" onclick="saveMidadInfo()">حفظ إعدادات الحلقة</button>
         </div>
       </div>
-      <div class="row-actions" style="margin-top:12px;">
-        <button class="btn btn-gold" onclick="saveMidadInfo()">حفظ إعدادات الحلقة</button>
-        <button class="btn btn-outline" onclick="generateStudentQuizzes()">⚡ توليد سؤالين مختلفين لكل طالب</button>
-      </div>
-      <div id="quizEditorList" style="margin-top:14px;"></div>
     </div>
 
     <div class="card">
@@ -398,7 +404,7 @@
     </div>
 
     <div id="midadReviewCard" class="card hidden">
-      <h3>📝 تقييم فوائد الطلاب لهذا الأسبوع</h3>
+      <h3>📝 تقييم فوائد الطلاب لهذا الأسبوع (يتضمن خيار صفر = 0 نقاط)</h3>
       <div id="adminBenefitsList"></div>
     </div>
   </section>
@@ -416,6 +422,7 @@
           <option value="all">كل التقييمات</option>
           <option value="rated">المقيّمة فقط</option>
           <option value="unrated">غير المقيّمة</option>
+          <option value="zero">تقييم صفر (0 نقاط)</option>
         </select>
       </div>
       <div id="benefitsArchiveList"></div>
@@ -504,6 +511,18 @@
     </div>
 
     <div class="card">
+      <h2>👥 مشرفو البرامج الخمسة (تظهر أسماؤهم في الموقع)</h2>
+      <div class="grid-3">
+        <div><label>مشرف جلسة الإثنين (المغرب)</label><input type="text" id="leadMonMaghrib" placeholder="اسم المشرف"></div>
+        <div><label>مشرف جلسة الإثنين (العشاء)</label><input type="text" id="leadMonIsha" placeholder="اسم المشرف"></div>
+        <div><label>مشرف جلسة الأربعاء</label><input type="text" id="leadWed" placeholder="اسم المشرف"></div>
+        <div><label>مشرف التبكير</label><input type="text" id="leadEarly" placeholder="اسم المشرف"></div>
+        <div><label>مشرف مسموع مداد</label><input type="text" id="leadMidad" placeholder="اسم المشرف"></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:12px;" onclick="saveProgramLeads()">حفظ مشرفي البرامج</button>
+    </div>
+
+    <div class="card">
       <h2>☁️ المزامنة السحابية (حفظ فوري للجميع عبر Supabase REST)</h2>
       <p style="font-size:13px; color:var(--muted); margin-top:0;">اختياري: اربط جدول <code>halaqa_state(id text primary key, payload jsonb)</code> حتى يُحفظ تحديثك مرة واحدة ويظهر للجميع دون تكرار.</p>
       <div class="grid-2">
@@ -539,7 +558,7 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const STORAGE_KEY = 'anas_halaqa_v4';
+const STORAGE_KEY = 'anas_halaqa_v5';
 const CATEGORIES = ['monMaghrib', 'monIsha', 'wed', 'early', 'midad'];
 const CATEGORY_LABELS = {
   monMaghrib: 'الإثنين (مغرب)',
@@ -547,6 +566,12 @@ const CATEGORY_LABELS = {
   wed: 'الأربعاء',
   early: 'التبكير',
   midad: 'مداد'
+};
+const BENEFIT_RATINGS = {
+  '': { label: 'بدون تقييم', points: 0 },
+  'ZERO': { label: 'صفر (0 نقاط)', points: 0 },
+  '⭐ ممتاز': { label: '⭐ ممتاز', points: 3 },
+  '⭐⭐ متميز': { label: '⭐⭐ متميز', points: 3 }
 };
 const INITIAL_NAMES = [
   "إبراهيم الفوزان", "حكيم الباحوث", "أمين الخويلدي", "ماهر الشبرمي",
@@ -564,13 +589,20 @@ function defaultState() {
     latePct: 50,
     hideResults: false,
     cloud: { url: '', key: '' },
+    programLeads: {
+      monMaghrib: 'أبو عمر السديري',
+      monIsha: 'أبو عمر السديري',
+      wed: 'إبراهيم أمريخي',
+      early: 'أبو عمر السديري',
+      midad: 'إبراهيم أمريخي'
+    },
     admins: [
       { name: 'أبو عمر السديري', code: '1111' },
       { name: 'إبراهيم أمريخي', code: '2222' }
     ],
     students: INITIAL_NAMES.map((name, idx) => ({ id: idx + 1, name, code: String(1001 + idx) })),
     attendance: {},
-    disabledPrograms: {}, // { weekNum: { categoryKey: true } }
+    disabledPrograms: {},
     deductions: [],
     midad: {},
     midadProgress: {},
@@ -590,6 +622,7 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
     if (!parsed.disabledPrograms) parsed.disabledPrograms = {};
+    if (!parsed.programLeads) parsed.programLeads = defaultState().programLeads;
     return parsed;
   } catch { return defaultState(); }
 }
@@ -661,6 +694,7 @@ function toast(msg) {
 
 function isWeekHoliday(w) { return Boolean(state.holidays?.[w]?.isHoliday); }
 function isProgramDisabled(week, cat) { return Boolean(state.disabledPrograms?.[week]?.[cat]); }
+function getLeadName(cat) { return (state.programLeads?.[cat] || '').trim() || 'غير محدد'; }
 
 function populateWeekSelects() {
   const attSel = document.getElementById('attWeek');
@@ -677,10 +711,17 @@ function populateWeekSelects() {
   attSel.value = prevAtt; stSel.value = prevSt;
 }
 
+function renderProgramLeadsBar() {
+  document.getElementById('programsLeadsBar').innerHTML = CATEGORIES.map(cat =>
+    `<span class="prog-lead-chip">${CATEGORY_LABELS[cat]}: <strong>${escapeHtml(getLeadName(cat))}</strong></span>`
+  ).join('');
+}
+
 function applyBranding() {
   document.getElementById('siteTitle').textContent = state.siteTitle;
   const logo = document.getElementById('headerLogo');
   logo.innerHTML = state.logo ? `<img src="${state.logo}" alt="شعار">` : (state.siteTitle.trim().charAt(0) || 'ح');
+  renderProgramLeadsBar();
   const hidden = Boolean(state.hideResults);
   document.getElementById('resultsHiddenBox').classList.toggle('hidden', !hidden);
   document.getElementById('resultsVisibleBox').classList.toggle('hidden', hidden);
@@ -705,15 +746,24 @@ function showPage(id) {
   if (id === 'settings') renderSettings();
 }
 
+function getBenefitScore(studentId, week) {
+  const matches = state.benefits.filter(b => b.week === week && b.studentId === studentId);
+  if (!matches.length) return { hasBenefit: false, points: 0 };
+  const latest = matches[0];
+  if (latest.rating === 'ZERO') return { hasBenefit: true, points: 0 };
+  return { hasBenefit: true, points: 15 }; // 3% من 20% = 15/100
+}
+
 function getWeekProgramScore(studentId, week, cat) {
   if (isWeekHoliday(week) || isProgramDisabled(week, cat)) return null;
   if (cat === 'midad') {
     const prog = state.midadProgress?.[week]?.[studentId];
-    const hasBenefit = state.benefits.some(b => b.week === week && b.studentId === studentId);
+    const ben = getBenefitScore(studentId, week);
     const manual = state.attendance?.[week]?.midad?.[studentId];
-    if (!prog?.listened && !hasBenefit && !manual) return null;
-    if (prog?.listened || hasBenefit) {
-      return (prog?.listened ? 75 : 0) + (prog?.quizDone ? 10 : 0) + (hasBenefit ? 15 : 0);
+    if (!prog?.listened && !ben.hasBenefit && !manual) return null;
+    if (prog?.listened || ben.hasBenefit) {
+      const listenPts = prog?.listened ? 85 : 0; // 17% من 20%
+      return listenPts + ben.points;
     }
     if (manual === 'present') return 100;
     if (manual === 'late') return Number(state.latePct || 50);
@@ -771,6 +821,18 @@ function getRankedList() {
 }
 
 function renderLeaderboard() {
+  document.getElementById('leaderboardHead').innerHTML = `<tr>
+    <th>#</th>
+    <th class="name-col">اسم الطالب</th>
+    <th>الإثنين (مغرب)<span class="th-lead">${escapeHtml(getLeadName('monMaghrib'))}</span></th>
+    <th>الإثنين (عشاء)<span class="th-lead">${escapeHtml(getLeadName('monIsha'))}</span></th>
+    <th>الأربعاء<span class="th-lead">${escapeHtml(getLeadName('wed'))}</span></th>
+    <th>التبكير<span class="th-lead">${escapeHtml(getLeadName('early'))}</span></th>
+    <th>مداد<span class="th-lead">${escapeHtml(getLeadName('midad'))}</span></th>
+    <th>الخصم</th>
+    <th>النسبة النهائية</th>
+  </tr>`;
+
   const ranked = getRankedList();
   const q = (document.getElementById('searchLeaderboard').value || '').trim();
   const filtered = q ? ranked.filter(r => r.student.name.includes(q)) : ranked;
@@ -835,19 +897,6 @@ function isMidadOpen(week) {
   return d === 1 || d === 2;
 }
 
-function getStudentQuestions(week, studentId) {
-  const custom = state.midad?.[week]?.quizzes?.[studentId];
-  if (Array.isArray(custom) && custom.length >= 2) return custom.slice(0, 2);
-  const topic = state.midad?.[week]?.summary || state.midad?.[week]?.title || `الأسبوع ${week}`;
-  const bank = [
-    `ما أبرز فكرة وردت في (${topic})؟`,
-    `كيف تطبق ما سمعته في (${topic}) خلال هذا الأسبوع؟`,
-    `اذكر مثالاً أو قصة ذُكرت في (${topic}).`,
-    `ما التنبيه الذي شدّك في (${topic})؟`
-  ];
-  return [bank[studentId % bank.length], bank[(studentId + 1) % bank.length]];
-}
-
 function renderStudentPortal() {
   const loginCard = document.getElementById('loginCard');
   const portal = document.getElementById('studentPortal');
@@ -862,11 +911,11 @@ function renderStudentPortal() {
   document.getElementById('stTotal').textContent = r.final.toFixed(1) + '%';
 
   document.getElementById('stBreakdown').innerHTML = `
-    <div class="stat-card"><div class="stat-label">الإثنين مغرب</div><div class="stat-value">${r.cats.monMaghrib.toFixed(1)}%</div></div>
-    <div class="stat-card"><div class="stat-label">الإثنين عشاء</div><div class="stat-value">${r.cats.monIsha.toFixed(1)}%</div></div>
-    <div class="stat-card"><div class="stat-label">الأربعاء</div><div class="stat-value">${r.cats.wed.toFixed(1)}%</div></div>
-    <div class="stat-card gold"><div class="stat-label">التبكير</div><div class="stat-value">${r.cats.early.toFixed(1)}%</div></div>
-    <div class="stat-card gold"><div class="stat-label">مداد</div><div class="stat-value">${r.cats.midad.toFixed(1)}%</div></div>
+    <div class="stat-card"><div class="stat-label">الإثنين مغرب</div><div class="stat-value">${r.cats.monMaghrib.toFixed(1)}%</div><div class="stat-sub">مشرف: ${escapeHtml(getLeadName('monMaghrib'))}</div></div>
+    <div class="stat-card"><div class="stat-label">الإثنين عشاء</div><div class="stat-value">${r.cats.monIsha.toFixed(1)}%</div><div class="stat-sub">مشرف: ${escapeHtml(getLeadName('monIsha'))}</div></div>
+    <div class="stat-card"><div class="stat-label">الأربعاء</div><div class="stat-value">${r.cats.wed.toFixed(1)}%</div><div class="stat-sub">مشرف: ${escapeHtml(getLeadName('wed'))}</div></div>
+    <div class="stat-card gold"><div class="stat-label">التبكير</div><div class="stat-value">${r.cats.early.toFixed(1)}%</div><div class="stat-sub">مشرف: ${escapeHtml(getLeadName('early'))}</div></div>
+    <div class="stat-card gold"><div class="stat-label">مداد</div><div class="stat-value">${r.cats.midad.toFixed(1)}%</div><div class="stat-sub">مشرف: ${escapeHtml(getLeadName('midad'))}</div></div>
     <div class="stat-card danger"><div class="stat-label">الخصومات</div><div class="stat-value">-${r.ded.toFixed(1)}%</div></div>
   `;
 
@@ -877,8 +926,7 @@ function renderStudentPortal() {
   const hasBenefit = state.benefits.some(b => b.week === week && b.studentId === session.studentId);
 
   document.getElementById('stepListen').className = `step-chip ${prog.listened ? 'done' : 'active'}`;
-  document.getElementById('stepQuiz').className = `step-chip ${prog.quizDone ? 'done' : (prog.listened ? 'active' : '')}`;
-  document.getElementById('stepBenefit').className = `step-chip ${hasBenefit ? 'done' : (prog.quizDone ? 'active' : '')}`;
+  document.getElementById('stepBenefit').className = `step-chip ${hasBenefit ? 'done' : (prog.listened ? 'active' : '')}`;
 
   const box = document.getElementById('midadStatusBox');
   const flow = document.getElementById('midadFlowArea');
@@ -892,26 +940,18 @@ function renderStudentPortal() {
     box.innerHTML = `<div class="alert alert-warn">🔒 المقطع مغلق (متاح الإثنين والثلاثاء فقط).</div>`;
     flow.classList.add('hidden');
   } else {
-    box.innerHTML = `<div class="alert alert-info"><strong>${escapeHtml(info.title || 'مسموع مداد')}</strong>${info.url ? `<div style="margin-top:6px;"><a href="${escapeAttr(info.url)}" target="_blank" class="btn btn-primary btn-sm">▶ فتح المقطع</a></div>` : ''}</div>`;
+    box.innerHTML = `<div class="alert alert-info"><strong>${escapeHtml(info.title || 'مسموع مداد')}</strong> — مشرف البرنامج: <strong>${escapeHtml(getLeadName('midad'))}</strong>${info.url ? `<div style="margin-top:6px;"><a href="${escapeAttr(info.url)}" target="_blank" class="btn btn-primary btn-sm">▶ فتح المقطع</a></div>` : ''}</div>`;
     flow.classList.remove('hidden');
     document.getElementById('listenedBadge').classList.toggle('hidden', !prog.listened);
     document.getElementById('markListenedBtn').classList.toggle('hidden', Boolean(prog.listened));
-
-    const quizBox = document.getElementById('quizBox');
-    quizBox.classList.toggle('hidden', !prog.listened);
-    const qs = getStudentQuestions(week, session.studentId);
-    document.getElementById('quizQuestions').innerHTML = qs.map((q, i) => `
-      <div style="margin-bottom:8px;"><label>سؤال ${i+1}: ${escapeHtml(q)}</label><input type="text" id="qa_${i}" value="${escapeAttr(prog.quizAnswers?.[i] || '')}" placeholder="اكتب إجابتك..."></div>
-    `).join('');
-    document.getElementById('quizResultText').textContent = prog.quizDone ? '✓ تم اعتماد الاختبار (2%)' : '';
-
-    document.getElementById('benefitBox').classList.toggle('hidden', !prog.quizDone);
+    document.getElementById('benefitBox').classList.toggle('hidden', !prog.listened);
   }
 
   const weekBenefits = state.benefits.filter(b => b.week === week);
   document.getElementById('studentBenefitsList').innerHTML = weekBenefits.length ? weekBenefits.map(b => {
     const st = state.students.find(s => s.id === b.studentId);
-    return `<div class="benefit-item"><div class="benefit-head"><strong>${st ? escapeHtml(st.name) : 'طالب'}</strong><span class="benefit-meta">${b.date} ${b.rating ? `<span class="pill pill-gold">${b.rating}</span>` : ''}</span></div><div>${escapeHtml(b.text)}</div>${b.note ? `<div class="admin-note"><strong>ملاحظة المشرف:</strong> ${escapeHtml(b.note)}</div>` : ''}</div>`;
+    const rLabel = BENEFIT_RATINGS[b.rating]?.label || '';
+    return `<div class="benefit-item"><div class="benefit-head"><strong>${st ? escapeHtml(st.name) : 'طالب'}</strong><span class="benefit-meta">${b.date} ${rLabel ? `<span class="pill pill-gold">${rLabel}</span>` : ''}</span></div><div>${escapeHtml(b.text)}</div>${b.note ? `<div class="admin-note"><strong>ملاحظة المشرف:</strong> ${escapeHtml(b.note)}</div>` : ''}</div>`;
   }).join('') : `<p style="color:var(--muted);">لا توجد فوائد لهذا الأسبوع بعد.</p>`;
 }
 
@@ -919,23 +959,13 @@ function markListened() {
   const week = Number(document.getElementById('stWeekSelect').value || 1);
   if (!state.midadProgress[week]) state.midadProgress[week] = {};
   state.midadProgress[week][session.studentId] = { ...(state.midadProgress[week][session.studentId] || {}), listened: true };
-  saveState(true); renderStudentPortal(); toast('تم تأكيد السماع (15%) — انتقل للاختبار');
-}
-
-function submitQuiz() {
-  const week = Number(document.getElementById('stWeekSelect').value || 1);
-  const a0 = (document.getElementById('qa_0')?.value || '').trim();
-  const a1 = (document.getElementById('qa_1')?.value || '').trim();
-  if (!a0 || !a1) return toast('أجب عن السؤالين أولاً');
-  if (!state.midadProgress[week]) state.midadProgress[week] = {};
-  state.midadProgress[week][session.studentId] = { ...(state.midadProgress[week][session.studentId] || {}), listened: true, quizDone: true, quizAnswers: [a0, a1] };
-  saveState(true); renderStudentPortal(); toast('تم اعتماد الاختبار (2%) — يمكنك الآن كتابة الفائدة');
+  saveState(true); renderStudentPortal(); toast('تم تأكيد السماع (17%) — يمكنك الآن كتابة الفائدة');
 }
 
 function submitBenefit() {
   const week = Number(document.getElementById('stWeekSelect').value || 1);
   const prog = state.midadProgress?.[week]?.[session.studentId];
-  if (!prog?.listened || !prog?.quizDone) return toast('أكمل السماع والاختبار أولاً');
+  if (!prog?.listened) return toast('أكمل السماع أولاً');
   const text = document.getElementById('benefitText').value.trim();
   if (!text) return toast('اكتب الفائدة أولاً');
   state.benefits.unshift({ id: Date.now(), week, studentId: session.studentId, text, date: new Date().toLocaleDateString('ar-SA'), rating: '', note: '' });
@@ -950,6 +980,7 @@ function renderWeekProgramToggles(week) {
     return `<div class="prog-toggle-item ${disabled ? 'disabled' : ''}">
       <div>
         <strong>${CATEGORY_LABELS[cat]}</strong>
+        <div style="font-size:11px; color:var(--muted);">المشرف: ${escapeHtml(getLeadName(cat))}</div>
         <div style="font-size:12px; color:var(--muted);">${disabled ? 'ملغى في هذا الأسبوع' : `نسبته في الأسبوع: ${share}%`}</div>
       </div>
       <button class="btn btn-sm ${disabled ? 'btn-primary' : 'btn-outline'}" onclick="toggleWeekProgram(${week}, '${cat}')">
@@ -971,6 +1002,7 @@ function renderAttendance() {
   const week = Number(document.getElementById('attWeek').value || 1);
   const cat = document.getElementById('attCategory').value;
   const isMidad = cat === 'midad';
+  document.getElementById('attProgramLeadBadge').textContent = `مشرف ${CATEGORY_LABELS[cat]}: ${getLeadName(cat)}`;
   const banner = document.getElementById('attHolidayBanner');
   banner.classList.toggle('hidden', !isWeekHoliday(week));
   if (isWeekHoliday(week)) banner.innerHTML = `🌴 الأسبوع ${week} إجازة ومستبعد من النتيجة.`;
@@ -985,8 +1017,6 @@ function renderAttendance() {
     document.getElementById('midadTitle').value = info.title || '';
     document.getElementById('midadUrl').value = info.url || '';
     document.getElementById('midadLockMode').value = info.lockMode || 'auto';
-    document.getElementById('midadSummary').value = info.summary || '';
-    renderQuizEditor(week);
     renderAdminBenefits(week);
   }
 
@@ -994,9 +1024,9 @@ function renderAttendance() {
   document.getElementById('attendanceBody').innerHTML = state.students.map((st, i) => {
     if (isMidad) {
       const p = state.midadProgress?.[week]?.[st.id] || {};
-      const b = state.benefits.some(x => x.week === week && x.studentId === st.id);
-      const pts = (p.listened ? 15 : 0) + (p.quizDone ? 2 : 0) + (b ? 3 : 0);
-      return `<tr><td>${i+1}</td><td class="name-col">${st.name}</td><td><span class="pill pill-green">${pts} / 20</span> (${p.listened?'سماع✓':'—'} | ${p.quizDone?'اختبار✓':'—'} | ${b?'فائدة✓':'—'})</td></tr>`;
+      const ben = getBenefitScore(st.id, week);
+      const pts = (p.listened ? 17 : 0) + (ben.hasBenefit && ben.points > 0 ? 3 : 0);
+      return `<tr><td>${i+1}</td><td class="name-col">${st.name}</td><td><span class="pill pill-green">${pts} / 20</span> (${p.listened?'سماع 17% ✓':'—'} | ${ben.hasBenefit?(ben.points>0?'فائدة 3% ✓':'فائدة 0 ✓'):'—'})</td></tr>`;
     }
     const cur = weekData[st.id] || '';
     return `<tr><td>${i+1}</td><td class="name-col">${st.name}</td><td><div class="status-group">
@@ -1005,35 +1035,6 @@ function renderAttendance() {
       <button class="status-btn ${cur==='absent'?'absent':''}" onclick="setStatus(${week},'${cat}',${st.id},'absent')">غائب</button>
     </div></td></tr>`;
   }).join('');
-}
-
-function generateStudentQuizzes() {
-  const week = Number(document.getElementById('attWeek').value || 1);
-  if (!state.midad[week]) state.midad[week] = {};
-  state.midad[week].summary = document.getElementById('midadSummary').value.trim();
-  state.midad[week].quizzes = {};
-  state.students.forEach(st => { state.midad[week].quizzes[st.id] = getStudentQuestions(week, st.id); });
-  saveState(true); renderQuizEditor(week); toast('تم توليد سؤالين مختلفين لكل طالب');
-}
-
-function renderQuizEditor(week) {
-  const el = document.getElementById('quizEditorList');
-  el.innerHTML = state.students.map(st => {
-    const qs = getStudentQuestions(week, st.id);
-    return `<div class="benefit-item"><strong>${st.name}</strong><div class="grid-2" style="margin-top:6px;">
-      <input type="text" value="${escapeAttr(qs[0])}" onchange="updateStudentQ(${week},${st.id},0,this.value)">
-      <input type="text" value="${escapeAttr(qs[1])}" onchange="updateStudentQ(${week},${st.id},1,this.value)">
-    </div></div>`;
-  }).join('');
-}
-
-function updateStudentQ(week, studentId, idx, val) {
-  if (!state.midad[week]) state.midad[week] = {};
-  if (!state.midad[week].quizzes) state.midad[week].quizzes = {};
-  const cur = getStudentQuestions(week, studentId);
-  cur[idx] = val;
-  state.midad[week].quizzes[studentId] = cur;
-  saveState();
 }
 
 function setStatus(week, cat, studentId, status) {
@@ -1058,8 +1059,7 @@ function saveMidadInfo() {
     ...(state.midad[week] || {}),
     title: document.getElementById('midadTitle').value.trim(),
     url: document.getElementById('midadUrl').value.trim(),
-    lockMode: document.getElementById('midadLockMode').value,
-    summary: document.getElementById('midadSummary').value.trim()
+    lockMode: document.getElementById('midadLockMode').value
   };
   saveState(true); toast('تم حفظ إعدادات الحلقة');
 }
@@ -1069,7 +1069,12 @@ function renderAdminBenefits(week) {
   document.getElementById('adminBenefitsList').innerHTML = list.length ? list.map(b => {
     const st = state.students.find(s => s.id === b.studentId);
     return `<div class="benefit-item"><div class="benefit-head"><strong>${st ? st.name : 'طالب'}</strong><span class="benefit-meta">${b.date}</span></div><div>${escapeHtml(b.text)}</div><div class="grid-3" style="margin-top:8px;">
-      <select id="br_${b.id}"><option value="" ${!b.rating?'selected':''}>بدون تقييم</option><option value="⭐ ممتاز" ${b.rating==='⭐ ممتاز'?'selected':''}>⭐ ممتاز</option><option value="⭐⭐ متميز" ${b.rating==='⭐⭐ متميز'?'selected':''}>⭐⭐ متميز</option></select>
+      <select id="br_${b.id}">
+        <option value="" ${!b.rating?'selected':''}>بدون تقييم (0)</option>
+        <option value="ZERO" ${b.rating==='ZERO'?'selected':''}>صفر (0 نقاط - لا يأخذ نقاطاً)</option>
+        <option value="⭐ ممتاز" ${b.rating==='⭐ ممتاز'?'selected':''}>⭐ ممتاز (3%)</option>
+        <option value="⭐⭐ متميز" ${b.rating==='⭐⭐ متميز'?'selected':''}>⭐⭐ متميز (3%)</option>
+      </select>
       <input type="text" id="bn_${b.id}" value="${escapeAttr(b.note || '')}" placeholder="ملاحظة...">
       <button class="btn btn-primary btn-sm" onclick="saveBenefitReview(${b.id})">حفظ</button>
     </div></div>`;
@@ -1092,14 +1097,16 @@ function renderBenefitsArchive() {
     const st = state.students.find(s => s.id === b.studentId);
     const name = st?.name || '';
     if (wf !== 'all' && String(b.week) !== wf) return false;
-    if (rf === 'rated' && !b.rating) return false;
+    if (rf === 'rated' && (!b.rating || b.rating === 'ZERO')) return false;
     if (rf === 'unrated' && b.rating) return false;
+    if (rf === 'zero' && b.rating !== 'ZERO') return false;
     if (q && !name.includes(q) && !b.text.includes(q)) return false;
     return true;
   });
   document.getElementById('benefitsArchiveList').innerHTML = items.length ? items.map(b => {
     const st = state.students.find(s => s.id === b.studentId);
-    return `<div class="benefit-item"><div class="benefit-head"><strong>${escapeHtml(st?.name || 'طالب')} — الأسبوع ${b.week}</strong><span class="benefit-meta">${b.date} ${b.rating ? `<span class="pill pill-gold">${b.rating}</span>` : ''}</span></div><div>${escapeHtml(b.text)}</div>${b.note ? `<div class="admin-note">${escapeHtml(b.note)}</div>` : ''}</div>`;
+    const rLabel = BENEFIT_RATINGS[b.rating]?.label || '';
+    return `<div class="benefit-item"><div class="benefit-head"><strong>${escapeHtml(st?.name || 'طالب')} — الأسبوع ${b.week}</strong><span class="benefit-meta">${b.date} ${rLabel ? `<span class="pill ${b.rating==='ZERO'?'pill-red':'pill-gold'}">${rLabel}</span>` : ''}</span></div><div>${escapeHtml(b.text)}</div>${b.note ? `<div class="admin-note">${escapeHtml(b.note)}</div>` : ''}</div>`;
   }).join('') : `<p style="color:var(--muted);">لا توجد فوائد مطابقة.</p>`;
 }
 
@@ -1173,6 +1180,11 @@ function toggleResultsVisibility() {
 }
 
 function renderSettings() {
+  document.getElementById('leadMonMaghrib').value = state.programLeads?.monMaghrib || '';
+  document.getElementById('leadMonIsha').value = state.programLeads?.monIsha || '';
+  document.getElementById('leadWed').value = state.programLeads?.wed || '';
+  document.getElementById('leadEarly').value = state.programLeads?.early || '';
+  document.getElementById('leadMidad').value = state.programLeads?.midad || '';
   document.getElementById('sbUrl').value = state.cloud?.url || '';
   document.getElementById('sbKey').value = state.cloud?.key || '';
   document.getElementById('admin1Name').value = state.admins[0].name;
@@ -1181,6 +1193,20 @@ function renderSettings() {
   document.getElementById('admin2Code').value = state.admins[1].code;
   document.getElementById('cfgSiteTitle').value = state.siteTitle;
   document.getElementById('cfgLatePct').value = state.latePct;
+}
+
+function saveProgramLeads() {
+  state.programLeads = {
+    monMaghrib: document.getElementById('leadMonMaghrib').value.trim(),
+    monIsha: document.getElementById('leadMonIsha').value.trim(),
+    wed: document.getElementById('leadWed').value.trim(),
+    early: document.getElementById('leadEarly').value.trim(),
+    midad: document.getElementById('leadMidad').value.trim()
+  };
+  saveState(true);
+  applyBranding();
+  renderLeaderboard();
+  toast('تم حفظ مشرفي البرامج الخمسة');
 }
 
 function saveCloudConfig() {
