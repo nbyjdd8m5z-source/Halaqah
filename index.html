@@ -213,7 +213,7 @@
       </div>
     </div>
     <div class="auth-status">
-      <span id="syncBadge" class="sync-pill">محفوظ محلياً</span>
+      <span id="syncBadge" class="sync-pill">محفوظ دائماً</span>
       <span id="userBadge" class="badge-user hidden"></span>
       <button id="logoutBtn" class="btn btn-outline btn-sm hidden" onclick="logout()">تسجيل خروج</button>
     </div>
@@ -461,7 +461,7 @@
       </div>
     </div>
     <div class="card">
-      <h2>قائمة الطلاب وتعديل الرموز</h2>
+      <h2>قائمة الطلاب وتعديل الرموز (تُحفظ تلقائياً وتثبت بعد أي تحديث)</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -524,7 +524,7 @@
 
     <div class="card">
       <h2>☁️ المزامنة السحابية (حفظ فوري للجميع عبر Supabase REST)</h2>
-      <p style="font-size:13px; color:var(--muted); margin-top:0;">اختياري: اربط جدول <code>halaqa_state(id text primary key, payload jsonb)</code> حتى يُحفظ تحديثك مرة واحدة ويظهر للجميع دون تكرار.</p>
+      <p style="font-size:13px; color:var(--muted); margin-top:0;">اربط جدول <code>halaqa_state(id text primary key, payload jsonb)</code> حتى يُحفظ تحديثك مرة واحدة ويظهر للجميع دون تكرار.</p>
       <div class="grid-2">
         <div><label>Supabase Project URL</label><input type="url" id="sbUrl" placeholder="https://xxxx.supabase.co"></div>
         <div><label>Supabase Anon Key</label><input type="text" id="sbKey" placeholder="eyJhbGciOi..."></div>
@@ -558,7 +558,10 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const STORAGE_KEY = 'anas_halaqa_v5';
+// مفتاح دائم ثابت لا يتغير أبداً مع التحديثات
+const STORAGE_KEY = 'anas_halaqa_permanent';
+const LEGACY_KEYS = ['anas_halaqa_v5', 'anas_halaqa_v4', 'anas_halaqa_v3', 'anas_halaqa_v2'];
+
 const CATEGORIES = ['monMaghrib', 'monIsha', 'wed', 'early', 'midad'];
 const CATEGORY_LABELS = {
   monMaghrib: 'الإثنين (مغرب)',
@@ -617,14 +620,48 @@ let syncTimer = null;
 let syncInFlight = false;
 let syncPending = false;
 
+function mergeWithDefaults(parsed) {
+  const def = defaultState();
+  return {
+    ...def,
+    ...parsed,
+    cloud: { ...def.cloud, ...(parsed.cloud || {}) },
+    programLeads: { ...def.programLeads, ...(parsed.programLeads || {}) },
+    admins: Array.isArray(parsed.admins) && parsed.admins.length === 2 ? parsed.admins : def.admins,
+    students: Array.isArray(parsed.students) && parsed.students.length > 0 ? parsed.students : def.students,
+    attendance: parsed.attendance || {},
+    disabledPrograms: parsed.disabledPrograms || {},
+    deductions: Array.isArray(parsed.deductions) ? parsed.deductions : [],
+    midad: parsed.midad || {},
+    midadProgress: parsed.midadProgress || {},
+    holidays: parsed.holidays || {},
+    benefits: Array.isArray(parsed.benefits) ? parsed.benefits : []
+  };
+}
+
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
-    if (!parsed.disabledPrograms) parsed.disabledPrograms = {};
-    if (!parsed.programLeads) parsed.programLeads = defaultState().programLeads;
-    return parsed;
-  } catch { return defaultState(); }
+    // 1. اقرأ من المفتاح الدائم أولاً
+    let raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      return mergeWithDefaults(JSON.parse(raw));
+    }
+    // 2. إن لم يوجد، رحّل أحدث بيانات محفوظة من الإصدارات القديمة تلقائياً
+    for (const key of LEGACY_KEYS) {
+      const oldRaw = localStorage.getItem(key);
+      if (oldRaw) {
+        const migrated = mergeWithDefaults(JSON.parse(oldRaw));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+        return migrated;
+      }
+    }
+    // 3. أول استخدام فعلي فقط
+    const fresh = defaultState();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    return fresh;
+  } catch {
+    return defaultState();
+  }
 }
 
 function setSyncBadge(text) {
@@ -633,14 +670,13 @@ function setSyncBadge(text) {
 
 function saveState(immediateCloud = false) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-  setSyncBadge('محفوظ محلياً');
+  setSyncBadge(state.cloud?.url && state.cloud?.key ? 'جاري المزامنة...' : 'محفوظ دائماً ✓');
   if (!state.cloud?.url || !state.cloud?.key) return;
   clearTimeout(syncTimer);
 
   const runSync = async () => {
     if (syncInFlight) { syncPending = true; return; }
     syncInFlight = true;
-    setSyncBadge('جاري الحفظ...');
     try {
       const endpoint = `${state.cloud.url.replace(/\/$/, '')}/rest/v1/halaqa_state?on_conflict=id`;
       const res = await fetch(endpoint, {
@@ -663,7 +699,7 @@ function saveState(immediateCloud = false) {
   };
 
   if (immediateCloud) runSync();
-  else syncTimer = setTimeout(runSync, 450);
+  else syncTimer = setTimeout(runSync, 400);
 }
 
 async function pullFromCloud() {
@@ -676,7 +712,7 @@ async function pullFromCloud() {
     });
     const rows = await res.json();
     if (Array.isArray(rows) && rows[0]?.payload) {
-      state = { ...defaultState(), ...rows[0].payload };
+      state = mergeWithDefaults(rows[0].payload);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       applyBranding(); populateWeekSelects(); renderLeaderboard();
       setSyncBadge('مزامن سحابياً ✓');
@@ -751,7 +787,7 @@ function getBenefitScore(studentId, week) {
   if (!matches.length) return { hasBenefit: false, points: 0 };
   const latest = matches[0];
   if (latest.rating === 'ZERO') return { hasBenefit: true, points: 0 };
-  return { hasBenefit: true, points: 15 }; // 3% من 20% = 15/100
+  return { hasBenefit: true, points: 15 };
 }
 
 function getWeekProgramScore(studentId, week, cat) {
@@ -762,8 +798,7 @@ function getWeekProgramScore(studentId, week, cat) {
     const manual = state.attendance?.[week]?.midad?.[studentId];
     if (!prog?.listened && !ben.hasBenefit && !manual) return null;
     if (prog?.listened || ben.hasBenefit) {
-      const listenPts = prog?.listened ? 85 : 0; // 17% من 20%
-      return listenPts + ben.points;
+      return (prog?.listened ? 85 : 0) + ben.points;
     }
     if (manual === 'present') return 100;
     if (manual === 'late') return Number(state.latePct || 50);
@@ -1139,17 +1174,21 @@ function renderStudents() {
 
 function updateStudentCode(id) {
   const c = document.getElementById('code_' + id).value.trim();
-  if (!c) return;
+  if (!c) return toast('الرمز لا يمكن أن يكون فارغاً');
+  const dup = state.students.some(s => s.id !== id && s.code === c) || state.admins.some(a => a.code === c);
+  if (dup) return toast('هذا الرمز مستخدم مسبقاً، اختر رمزاً آخر');
   state.students.find(s => s.id === id).code = c;
-  saveState(true); toast('تم حفظ الرمز');
+  saveState(true);
+  toast('تم حفظ الرمز بشكل دائم ✓');
 }
 
 function addStudent() {
   const name = document.getElementById('newStudentName').value.trim();
   const code = document.getElementById('newStudentCode').value.trim() || String(1001 + state.students.length);
-  if (!name) return;
+  if (!name) return toast('أدخل اسم الطالب');
   state.students.push({ id: Date.now(), name, code });
-  saveState(true); document.getElementById('newStudentName').value = ''; renderStudents();
+  saveState(true); document.getElementById('newStudentName').value = ''; document.getElementById('newStudentCode').value = ''; renderStudents();
+  toast('تمت إضافة الطالب وحفظه دائماً ✓');
 }
 
 function deleteStudent(id) {
@@ -1203,10 +1242,8 @@ function saveProgramLeads() {
     early: document.getElementById('leadEarly').value.trim(),
     midad: document.getElementById('leadMidad').value.trim()
   };
-  saveState(true);
-  applyBranding();
-  renderLeaderboard();
-  toast('تم حفظ مشرفي البرامج الخمسة');
+  saveState(true); applyBranding(); renderLeaderboard();
+  toast('تم حفظ مشرفي البرامج الخمسة ✓');
 }
 
 function saveCloudConfig() {
@@ -1215,17 +1252,21 @@ function saveCloudConfig() {
 }
 
 function saveAdmins() {
-  state.admins = [
-    { name: document.getElementById('admin1Name').value.trim(), code: document.getElementById('admin1Code').value.trim() },
-    { name: document.getElementById('admin2Name').value.trim(), code: document.getElementById('admin2Code').value.trim() }
-  ];
-  saveState(true); toast('تم حفظ المشرفين');
+  const n1 = document.getElementById('admin1Name').value.trim();
+  const c1 = document.getElementById('admin1Code').value.trim();
+  const n2 = document.getElementById('admin2Name').value.trim();
+  const c2 = document.getElementById('admin2Code').value.trim();
+  if (!n1 || !c1 || !n2 || !c2) return toast('يرجى تعبئة جميع الحقول');
+  if (c1 === c2) return toast('يجب أن يكون لكل مشرف رمز مختلف');
+  state.admins = [{ name: n1, code: c1 }, { name: n2, code: c2 }];
+  saveState(true);
+  toast('تم حفظ بيانات ورموز المشرفين بشكل دائم ✓');
 }
 
 function saveSettings() {
   state.siteTitle = document.getElementById('cfgSiteTitle').value.trim() || 'حلقة أنس بن مالك';
   state.latePct = Number(document.getElementById('cfgLatePct').value || 50);
-  saveState(true); applyBranding(); toast('تم حفظ الإعدادات');
+  saveState(true); applyBranding(); toast('تم حفظ الإعدادات ✓');
 }
 
 function uploadLogo(e) {
